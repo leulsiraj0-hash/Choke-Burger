@@ -3,7 +3,7 @@ import { CheckCircle2, ChevronDown, Phone, Send, Truck } from 'lucide-react';
 import type { Branch, InquiryType } from '../types/cms';
 import { FAQ_ITEMS, IMG_COFFEE_FRIES } from '../data/seedData';
 import { validateInquiryInput } from '../utils/menuLogic';
-import { submitCustomerInquiry } from '../services/firebase';
+import { submitCustomerInquiry } from '../services/store';
 import { HeroBackground } from '../components/HeroBackground';
 
 interface ContactPageProps {

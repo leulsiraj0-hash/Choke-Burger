@@ -6,22 +6,18 @@ import {
   BookOpen,
   CheckCircle2,
   ClipboardCheck,
-  CloudUpload,
   ExternalLink,
   Globe,
   Image as ImageIcon,
   Inbox,
   LayoutDashboard,
-  LogIn,
-  LogOut,
   MapPin,
   Plus,
+  RotateCcw,
   Search,
-  ShieldAlert,
   Trash2,
   Utensils,
 } from 'lucide-react';
-import type { User } from 'firebase/auth';
 import type {
   Branch,
   ChecklistItem,
@@ -49,21 +45,18 @@ import {
   formatEtb,
 } from '../utils/menuLogic';
 import {
-  BOOTSTRAPPED_ADMIN_EMAIL,
   deleteGalleryItem,
   deleteMenuItem,
   fetchAdminDashboardData,
+  resetStoreToDefaults,
   saveBranch,
   saveChecklistItem,
   saveGalleryItem,
   saveMenuItem,
   saveSeoPage,
   saveSiteConfig,
-  signInWithGoogle,
-  signOutAdmin,
-  syncSeedCatalogToCloud,
   updateInquiryStatus,
-} from '../services/firebase';
+} from '../services/store';
 import { AdminGuidePanel } from '../components/AdminGuidePanel';
 import { FoodImage } from '../components/FoodImage';
 
@@ -78,15 +71,12 @@ type AdminTab =
   | 'checklist';
 
 interface AdminPageProps {
-  user: User | null;
-  isAdmin: boolean;
-  isFromCloud: boolean;
   menuItems: MenuItem[];
   branches: Branch[];
   galleryItems: GalleryItem[];
   siteConfig: SiteConfig;
   seoPages: SeoPage[];
-  onRefreshStorefront: () => Promise<void>;
+  onRefreshStorefront: () => void;
   onNavigate: (path: string) => void;
 }
 
@@ -100,9 +90,6 @@ const IMAGE_PRESETS = [
 ];
 
 export const AdminPage: React.FC<AdminPageProps> = ({
-  user,
-  isAdmin,
-  isFromCloud,
   menuItems,
   branches,
   galleryItems,
@@ -166,17 +153,10 @@ export const AdminPage: React.FC<AdminPageProps> = ({
   }, [branches, editingBranch?.id]);
 
   useEffect(() => {
-    if (!isAdmin) return;
-    void (async () => {
-      try {
-        const data = await fetchAdminDashboardData();
-        setInquiries(data.inquiries);
-        setChecklist(data.checklistItems);
-      } catch (err) {
-        console.warn('Could not load admin inbox yet:', err);
-      }
-    })();
-  }, [isAdmin]);
+    const data = fetchAdminDashboardData();
+    setInquiries(data.inquiries);
+    setChecklist(data.checklistItems);
+  }, []);
 
   const notify = (msg: string) => {
     setErrorNotice(null);
@@ -188,23 +168,17 @@ export const AdminPage: React.FC<AdminPageProps> = ({
     setErrorNotice(msg);
   };
 
-  const handleSignIn = async () => {
-    try {
-      await signInWithGoogle();
-    } catch {
-      fail('Google sign-in was cancelled or blocked.');
-    }
-  };
-
-  const handleSyncSeed = async () => {
-    if (!isAdmin) return;
+  const handleResetDefaults = () => {
     setBusy(true);
     try {
-      await syncSeedCatalogToCloud();
-      await onRefreshStorefront();
-      notify('Full CHOKE BURGER menu, 4 branches, gallery, and SEO pages synced to Firestore.');
+      resetStoreToDefaults();
+      onRefreshStorefront();
+      const data = fetchAdminDashboardData();
+      setInquiries(data.inquiries);
+      setChecklist(data.checklistItems);
+      notify('Restored default CHOKE BURGER menu, 4 branches, gallery, and SEO pages.');
     } catch {
-      fail('Failed to sync initial catalog. Verify admin sign-in permissions.');
+      fail('Could not restore default catalog.');
     } finally {
       setBusy(false);
     }
@@ -226,12 +200,8 @@ export const AdminPage: React.FC<AdminPageProps> = ({
     [menuItems, menuSearch, menuReviewOnly]
   );
 
-  const handleSaveMenu = async (statusOverride?: 'published' | 'draft') => {
+  const handleSaveMenu = (statusOverride?: 'published' | 'draft') => {
     if (!editingMenu) return;
-    if (!isAdmin) {
-      fail('Sign in with your administrator Google account to save changes.');
-      return;
-    }
     if (editingMenu.name.trim().length < 2) {
       setMenuFormError('Product name must be at least 2 characters.');
       return;
@@ -247,23 +217,23 @@ export const AdminPage: React.FC<AdminPageProps> = ({
         ...editingMenu,
         status: statusOverride ?? editingMenu.status,
       };
-      await saveMenuItem(payload);
-      await onRefreshStorefront();
+      saveMenuItem(payload);
+      onRefreshStorefront();
       setEditingMenu(null);
       notify(`Saved "${payload.name}" (${payload.status}).`);
     } catch {
-      fail('Could not save menu item. Please check fields and permissions.');
+      fail('Could not save menu item. Please check fields.');
     } finally {
       setBusy(false);
     }
   };
 
-  const handleConfirmDeleteMenu = async () => {
-    if (!confirmDeleteMenu || !isAdmin) return;
+  const handleConfirmDeleteMenu = () => {
+    if (!confirmDeleteMenu) return;
     setBusy(true);
     try {
-      await deleteMenuItem(confirmDeleteMenu.id);
-      await onRefreshStorefront();
+      deleteMenuItem(confirmDeleteMenu.id);
+      onRefreshStorefront();
       notify(`Deleted "${confirmDeleteMenu.name}".`);
       setConfirmDeleteMenu(null);
     } catch {
@@ -273,16 +243,12 @@ export const AdminPage: React.FC<AdminPageProps> = ({
     }
   };
 
-  const handleSaveBranch = async (e: React.FormEvent) => {
+  const handleSaveBranch = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!isAdmin) {
-      fail('Sign in as administrator to save branch changes.');
-      return;
-    }
     setBusy(true);
     try {
-      await saveBranch(editingBranch);
-      await onRefreshStorefront();
+      saveBranch(editingBranch);
+      onRefreshStorefront();
       notify(`Updated ${editingBranch.name} branch details.`);
     } catch {
       fail('Could not update branch. Ensure all required fields are filled.');
@@ -291,16 +257,12 @@ export const AdminPage: React.FC<AdminPageProps> = ({
     }
   };
 
-  const handleSaveHomepage = async (e: React.FormEvent) => {
+  const handleSaveHomepage = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!isAdmin) {
-      fail('Sign in as administrator to publish homepage changes.');
-      return;
-    }
     setBusy(true);
     try {
-      await saveSiteConfig(draftConfig);
-      await onRefreshStorefront();
+      saveSiteConfig(draftConfig);
+      onRefreshStorefront();
       notify('Homepage content updated.');
     } catch {
       fail('Could not save homepage settings.');
@@ -318,16 +280,16 @@ export const AdminPage: React.FC<AdminPageProps> = ({
     setDraftConfig({ ...draftConfig, sectionOrder: next });
   };
 
-  const handleSaveGallery = async (statusOverride?: 'published' | 'draft') => {
-    if (!editingGallery || !isAdmin) return;
+  const handleSaveGallery = (statusOverride?: 'published' | 'draft') => {
+    if (!editingGallery) return;
     setBusy(true);
     try {
       const payload: GalleryItem = {
         ...editingGallery,
         status: statusOverride ?? editingGallery.status,
       };
-      await saveGalleryItem(payload);
-      await onRefreshStorefront();
+      saveGalleryItem(payload);
+      onRefreshStorefront();
       setEditingGallery(null);
       notify(`Saved gallery photo "${payload.title}".`);
     } catch {
@@ -337,12 +299,12 @@ export const AdminPage: React.FC<AdminPageProps> = ({
     }
   };
 
-  const handleDeleteGallery = async () => {
-    if (!confirmDeleteGallery || !isAdmin) return;
+  const handleDeleteGallery = () => {
+    if (!confirmDeleteGallery) return;
     setBusy(true);
     try {
-      await deleteGalleryItem(confirmDeleteGallery.id);
-      await onRefreshStorefront();
+      deleteGalleryItem(confirmDeleteGallery.id);
+      onRefreshStorefront();
       notify(`Deleted gallery photo "${confirmDeleteGallery.title}".`);
       setConfirmDeleteGallery(null);
     } catch {
@@ -352,13 +314,12 @@ export const AdminPage: React.FC<AdminPageProps> = ({
     }
   };
 
-  const handleSaveSeo = async (e: React.FormEvent) => {
+  const handleSaveSeo = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!isAdmin) return;
     setBusy(true);
     try {
-      await saveSeoPage(draftSeo);
-      await onRefreshStorefront();
+      saveSeoPage(draftSeo);
+      onRefreshStorefront();
       notify(`Saved SEO metadata for "${draftSeo.pageKey}".`);
     } catch {
       fail('Could not save SEO page settings.');
@@ -367,10 +328,9 @@ export const AdminPage: React.FC<AdminPageProps> = ({
     }
   };
 
-  const handleInquiryStatus = async (inquiryId: string, status: InquiryStatus) => {
-    if (!isAdmin) return;
+  const handleInquiryStatus = (inquiryId: string, status: InquiryStatus) => {
     try {
-      await updateInquiryStatus(inquiryId, status);
+      updateInquiryStatus(inquiryId, status);
       setInquiries((prev) =>
         prev.map((item) => (item.id === inquiryId ? { ...item, status } : item))
       );
@@ -380,15 +340,13 @@ export const AdminPage: React.FC<AdminPageProps> = ({
     }
   };
 
-  const handleToggleChecklist = async (item: ChecklistItem) => {
+  const handleToggleChecklist = (item: ChecklistItem) => {
     const updated = { ...item, completed: !item.completed };
     setChecklist((prev) => prev.map((c) => (c.id === item.id ? updated : c)));
-    if (isAdmin) {
-      try {
-        await saveChecklistItem(updated);
-      } catch {
-        fail('Could not persist checklist toggle.');
-      }
+    try {
+      saveChecklistItem(updated);
+    } catch {
+      fail('Could not save checklist toggle.');
     }
   };
 
@@ -418,67 +376,20 @@ export const AdminPage: React.FC<AdminPageProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            {!isAdmin ? (
-              <button
-                type="button"
-                onClick={handleSignIn}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#E51919] hover:bg-[#C41414] text-white text-xs font-bold transition-colors cursor-pointer"
-              >
-                <LogIn className="w-4 h-4" aria-hidden="true" />
-                <span>Sign In with Google Admin</span>
-              </button>
-            ) : (
-              <>
-                {!isFromCloud && (
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={handleSyncSeed}
-                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#FBB019] text-[#111113] hover:bg-[#fbbf24] text-xs font-bold transition-colors cursor-pointer"
-                  >
-                    <CloudUpload className="w-4 h-4" aria-hidden="true" />
-                    <span>Publish Initial Menu &amp; Branches to Cloud</span>
-                  </button>
-                )}
-                <span className="text-xs text-white/75 font-medium">
-                  Signed in: <strong className="text-white">{user?.email}</strong>
-                </span>
-                <button
-                  type="button"
-                  onClick={() => void signOutAdmin()}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold text-white cursor-pointer"
-                >
-                  <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Sign Out</span>
-                </button>
-              </>
-            )}
+            <button
+              type="button"
+              disabled={busy}
+              onClick={handleResetDefaults}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold text-white transition-colors cursor-pointer"
+            >
+              <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Reset Default Catalog</span>
+            </button>
           </div>
         </div>
       </section>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-6">
-        {/* Role Gate Notice */}
-        {!isAdmin && (
-          <div className="rounded-2xl bg-amber-50 border border-amber-200 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex items-start gap-3">
-              <ShieldAlert className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" aria-hidden="true" />
-              <div className="text-sm text-amber-950">
-                <p className="font-bold">Read-Only Preview · Administrator Sign-In Required for Edits</p>
-                <p className="text-xs text-amber-900 mt-1">
-                  Sign in with Google ({BOOTSTRAPPED_ADMIN_EMAIL} or an authorized admin) to publish menu edits, branch updates, gallery photos, and view customer inquiries. You can read the How-To Guide and inspect menus below right now.
-                </p>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={handleSignIn}
-              className="px-4 py-2.5 rounded-xl bg-[#111113] text-white text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              Sign In Now
-            </button>
-          </div>
-        )}
 
         {statusNotice && (
           <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-sm font-semibold text-emerald-900 flex items-center gap-2">
@@ -811,7 +722,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
 
               <button
                 type="submit"
-                disabled={busy || !isAdmin}
+                disabled={busy}
                 className="px-6 py-3 rounded-xl bg-[#E51919] hover:bg-[#C41414] text-white font-bold text-sm cursor-pointer disabled:opacity-40"
               >
                 Save Branch Changes
@@ -909,7 +820,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
 
               <button
                 type="submit"
-                disabled={busy || !isAdmin}
+                disabled={busy}
                 className="px-6 py-3 rounded-xl bg-[#E51919] hover:bg-[#C41414] text-white font-bold text-sm cursor-pointer disabled:opacity-40"
               >
                 Save Homepage Settings
@@ -1119,7 +1030,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
               </div>
               <button
                 type="submit"
-                disabled={busy || !isAdmin}
+                disabled={busy}
                 className="px-6 py-3 rounded-xl bg-[#E51919] text-white font-bold text-sm cursor-pointer disabled:opacity-40"
               >
                 Save SEO Metadata
@@ -1134,13 +1045,9 @@ export const AdminPage: React.FC<AdminPageProps> = ({
             <h2 className="font-display text-xl font-bold">
               Customer Delivery &amp; Catering Inquiries
             </h2>
-            {!isAdmin ? (
+            {inquiries.length === 0 ? (
               <p className="text-sm text-black/65">
-                Sign in with your administrator Google account to view customer inquiries.
-              </p>
-            ) : inquiries.length === 0 ? (
-              <p className="text-sm text-black/65">
-                No customer inquiries recorded yet. Submissions from the Order Modal and Contact Page appear here automatically.
+                No customer inquiries recorded yet. Submissions from the Contact Page appear here automatically.
               </p>
             ) : (
               <div className="divide-y divide-black/10">
@@ -1470,16 +1377,16 @@ export const AdminPage: React.FC<AdminPageProps> = ({
               </button>
               <button
                 type="button"
-                disabled={busy || !isAdmin}
-                onClick={() => void handleSaveGallery('draft')}
+                disabled={busy}
+                onClick={() => handleSaveGallery('draft')}
                 className="px-4 py-2 rounded-lg bg-white border border-black/15 text-xs font-bold cursor-pointer disabled:opacity-40"
               >
                 Save Draft
               </button>
               <button
                 type="button"
-                disabled={busy || !isAdmin}
-                onClick={() => void handleSaveGallery('published')}
+                disabled={busy}
+                onClick={() => handleSaveGallery('published')}
                 className="px-4 py-2 rounded-lg bg-[#E51919] text-white text-xs font-bold cursor-pointer disabled:opacity-40"
               >
                 Publish

@@ -1,12 +1,4 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import type { User } from 'firebase/auth';
-import {
-  SEED_BRANCHES,
-  SEED_GALLERY_ITEMS,
-  SEED_MENU_ITEMS,
-  SEED_SEO_PAGES,
-  SEED_SITE_CONFIG,
-} from './data/seedData';
 import type {
   Branch,
   GalleryItem,
@@ -15,12 +7,7 @@ import type {
   SeoPage,
   SiteConfig,
 } from './types/cms';
-import {
-  checkIsAdminUser,
-  loadStorefrontData,
-  subscribeAuth,
-  testConnection,
-} from './services/firebase';
+import { loadStorefrontData } from './services/store';
 import { applyDynamicSeo } from './services/analytics';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { Header } from './components/Header';
@@ -41,40 +28,25 @@ function AppShell() {
   const [currentPath, setCurrentPath] = useState<string>(
     () => window.location.pathname || '/'
   );
-  const [user, setUser] = useState<User | null>(null);
-  const [isAdmin, setIsAdmin] = useState(false);
-  const [isFromCloud, setIsFromCloud] = useState(false);
-
-  const [menuItems, setMenuItems] = useState<MenuItem[]>(SEED_MENU_ITEMS);
-  const [branches, setBranches] = useState<Branch[]>(SEED_BRANCHES);
-  const [galleryItems, setGalleryItems] = useState<GalleryItem[]>(SEED_GALLERY_ITEMS);
-  const [siteConfig, setSiteConfig] = useState<SiteConfig>(SEED_SITE_CONFIG);
-  const [seoPages, setSeoPages] = useState<SeoPage[]>(SEED_SEO_PAGES);
+  const [menuItems, setMenuItems] = useState<MenuItem[]>(() => loadStorefrontData().menuItems);
+  const [branches, setBranches] = useState<Branch[]>(() => loadStorefrontData().branches);
+  const [galleryItems, setGalleryItems] = useState<GalleryItem[]>(
+    () => loadStorefrontData().galleryItems
+  );
+  const [siteConfig, setSiteConfig] = useState<SiteConfig>(() => loadStorefrontData().siteConfig);
+  const [seoPages, setSeoPages] = useState<SeoPage[]>(() => loadStorefrontData().seoPages);
 
   const [menuTab, setMenuTab] = useState<MenuFilterTab>('all');
   const [orderModalOpen, setOrderModalOpen] = useState(false);
 
-  const refreshStorefront = useCallback(async (adminFlag = isAdmin) => {
-    const data = await loadStorefrontData(adminFlag);
+  const refreshStorefront = useCallback(() => {
+    const data = loadStorefrontData();
     setMenuItems(data.menuItems);
     setBranches(data.branches);
     setGalleryItems(data.galleryItems);
     setSiteConfig(data.siteConfig);
     setSeoPages(data.seoPages);
-    setIsFromCloud(data.isFromCloud);
-  }, [isAdmin]);
-
-  // Boot connection check + Auth subscription
-  useEffect(() => {
-    void testConnection();
-    const unsub = subscribeAuth(async (nextUser) => {
-      setUser(nextUser);
-      const adminStatus = await checkIsAdminUser(nextUser);
-      setIsAdmin(adminStatus);
-      await refreshStorefront(adminStatus);
-    });
-    return unsub;
-  }, [refreshStorefront]);
+  }, []);
 
   // Browser back/forward navigation support
   useEffect(() => {
@@ -174,15 +146,12 @@ function AppShell() {
     if (normalizedPath === '/admin') {
       return (
         <AdminPage
-          user={user}
-          isAdmin={isAdmin}
-          isFromCloud={isFromCloud}
           menuItems={menuItems}
           branches={branches}
           galleryItems={galleryItems}
           siteConfig={siteConfig}
           seoPages={seoPages}
-          onRefreshStorefront={() => refreshStorefront(isAdmin)}
+          onRefreshStorefront={refreshStorefront}
           onNavigate={navigate}
         />
       );
