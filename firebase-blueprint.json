@@ -1,0 +1,204 @@
+{
+  "entities": {
+    "MenuItem": {
+      "title": "MenuItem",
+      "description": "A food or drink product on the CHOKE BURGER menu.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "category": {
+          "type": "string",
+          "enum": ["beef", "chicken", "sides", "kids", "addons", "hot_drinks", "cold_drinks", "mojitos", "juices", "milkshakes"]
+        },
+        "priceEtb": { "type": "number" },
+        "description": { "type": "string", "maxLength": 500 },
+        "imageUrl": { "type": "string", "maxLength": 500 },
+        "isBestseller": { "type": "boolean" },
+        "isAvailable": { "type": "boolean" },
+        "isSpicy": { "type": "boolean" },
+        "isVegetarian": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["published", "draft"] },
+        "sortOrder": { "type": "number" },
+        "needsReview": { "type": "boolean" },
+        "reviewNote": { "type": "string", "maxLength": 300 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "category", "priceEtb", "description", "imageUrl", "isBestseller", "isAvailable", "isSpicy", "isVegetarian", "status", "sortOrder", "needsReview", "reviewNote", "updatedAt"]
+    },
+    "Branch": {
+      "title": "Branch",
+      "description": "A physical CHOKE BURGER restaurant location in Addis Ababa.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "slug": { "type": "string", "maxLength": 64, "pattern": "^[a-z0-9\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "phone": { "type": "string", "minLength": 7, "maxLength": 24 },
+        "address": { "type": "string", "minLength": 4, "maxLength": 200 },
+        "hours": { "type": "string", "minLength": 4, "maxLength": 120 },
+        "mapDirectionsUrl": { "type": "string", "maxLength": 400 },
+        "latitude": { "type": "number" },
+        "longitude": { "type": "number" },
+        "imageUrl": { "type": "string", "maxLength": 500 },
+        "announcement": { "type": "string", "maxLength": 300 },
+        "deliveryNote": { "type": "string", "maxLength": 300 },
+        "seoTitle": { "type": "string", "maxLength": 120 },
+        "seoDescription": { "type": "string", "maxLength": 220 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "slug", "name", "phone", "address", "hours", "mapDirectionsUrl", "latitude", "longitude", "imageUrl", "announcement", "deliveryNote", "seoTitle", "seoDescription", "updatedAt"]
+    },
+    "GalleryItem": {
+      "title": "GalleryItem",
+      "description": "An editorial food or interior photograph in the gallery.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "category": { "type": "string", "enum": ["burgers", "cheese_pulls", "drinks", "interiors", "behind_the_scenes"] },
+        "imageUrl": { "type": "string", "maxLength": 500 },
+        "altText": { "type": "string", "maxLength": 200 },
+        "status": { "type": "string", "enum": ["published", "draft"] },
+        "sortOrder": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "category", "imageUrl", "altText", "status", "sortOrder", "updatedAt"]
+    },
+    "SiteConfig": {
+      "title": "SiteConfig",
+      "description": "Global homepage, promotional, social, and analytics configuration.",
+      "type": "object",
+      "properties": {
+        "heroHeadline": { "type": "string", "minLength": 3, "maxLength": 140 },
+        "heroSubheadline": { "type": "string", "minLength": 3, "maxLength": 240 },
+        "primaryCtaLabel": { "type": "string", "minLength": 2, "maxLength": 48 },
+        "secondaryCtaLabel": { "type": "string", "minLength": 2, "maxLength": 48 },
+        "promoBannerText": { "type": "string", "maxLength": 180 },
+        "promoBannerEnabled": { "type": "boolean" },
+        "instagramUrl": { "type": "string", "maxLength": 240 },
+        "tiktokUrl": { "type": "string", "maxLength": 240 },
+        "whatsappNumber": { "type": "string", "maxLength": 32 },
+        "ga4MeasurementId": { "type": "string", "maxLength": 40 },
+        "gtmContainerId": { "type": "string", "maxLength": 40 },
+        "gscVerificationCode": { "type": "string", "maxLength": 120 },
+        "featuredItemIds": { "type": "array" },
+        "sectionOrder": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["heroHeadline", "heroSubheadline", "primaryCtaLabel", "secondaryCtaLabel", "promoBannerText", "promoBannerEnabled", "instagramUrl", "tiktokUrl", "whatsappNumber", "ga4MeasurementId", "gtmContainerId", "gscVerificationCode", "featuredItemIds", "sectionOrder", "updatedAt"]
+    },
+    "SeoPage": {
+      "title": "SeoPage",
+      "description": "SEO metadata settings for a specific route or landing page.",
+      "type": "object",
+      "properties": {
+        "pageKey": { "type": "string", "maxLength": 64, "pattern": "^[a-z0-9\\-]+$" },
+        "title": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "metaDescription": { "type": "string", "minLength": 10, "maxLength": 220 },
+        "focusKeyword": { "type": "string", "maxLength": 100 },
+        "ogImage": { "type": "string", "maxLength": 500 },
+        "canonicalUrl": { "type": "string", "maxLength": 300 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["pageKey", "title", "metaDescription", "focusKeyword", "ogImage", "canonicalUrl", "updatedAt"]
+    },
+    "Inquiry": {
+      "title": "Inquiry",
+      "description": "Customer delivery, catering, or general contact inquiry.",
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "enum": ["delivery", "catering", "general"] },
+        "customerName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "phone": { "type": "string", "minLength": 7, "maxLength": 32 },
+        "email": { "type": "string", "maxLength": 120 },
+        "branchId": { "type": "string", "maxLength": 64 },
+        "guestCount": { "type": "number" },
+        "message": { "type": "string", "minLength": 3, "maxLength": 1200 },
+        "status": { "type": "string", "enum": ["new", "reviewed", "completed"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["type", "customerName", "phone", "email", "branchId", "guestCount", "message", "status", "createdAt"]
+    },
+    "AnalyticsEvent": {
+      "title": "AnalyticsEvent",
+      "description": "First-party anonymous interaction event for admin analytics overview.",
+      "type": "object",
+      "properties": {
+        "eventType": {
+          "type": "string",
+          "enum": ["page_view", "menu_view", "product_view", "branch_view", "phone_click", "directions_click", "order_click", "whatsapp_click", "inquiry_submit", "social_click"]
+        },
+        "pagePath": { "type": "string", "maxLength": 120 },
+        "targetId": { "type": "string", "maxLength": 120 },
+        "branchId": { "type": "string", "maxLength": 64 },
+        "deviceType": { "type": "string", "enum": ["desktop", "tablet", "mobile"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["eventType", "pagePath", "targetId", "branchId", "deviceType", "createdAt"]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized CMS administrator profile.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 160 },
+        "role": { "type": "string", "enum": ["admin", "editor"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "role", "createdAt"]
+    },
+    "ChecklistItem": {
+      "title": "ChecklistItem",
+      "description": "Website maintenance or launch checklist task.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "label": { "type": "string", "minLength": 2, "maxLength": 200 },
+        "completed": { "type": "boolean" },
+        "category": { "type": "string", "enum": ["launch", "seo", "maintenance"] },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "label", "completed", "category", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/menuItems/{itemId}": {
+      "schema": { "$ref": "#/entities/MenuItem" },
+      "description": "Dynamic restaurant menu products across burgers, chicken, sides, and drinks."
+    },
+    "/branches/{branchId}": {
+      "schema": { "$ref": "#/entities/Branch" },
+      "description": "Four Addis Ababa branch locations and local SEO details."
+    },
+    "/galleryItems/{galleryId}": {
+      "schema": { "$ref": "#/entities/GalleryItem" },
+      "description": "Food, drinks, and interior photography gallery."
+    },
+    "/siteConfig/{configId}": {
+      "schema": { "$ref": "#/entities/SiteConfig" },
+      "description": "Homepage content, promotional banner, social links, and analytics configuration."
+    },
+    "/seoPages/{pageKey}": {
+      "schema": { "$ref": "#/entities/SeoPage" },
+      "description": "Per-route SEO metadata."
+    },
+    "/inquiries/{inquiryId}": {
+      "schema": { "$ref": "#/entities/Inquiry" },
+      "description": "Customer delivery, catering, and contact inquiries (admin read only)."
+    },
+    "/analyticsEvents/{eventId}": {
+      "schema": { "$ref": "#/entities/AnalyticsEvent" },
+      "description": "Real interaction tracking events (admin read only)."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Admin role directory."
+    },
+    "/checklistItems/{itemId}": {
+      "schema": { "$ref": "#/entities/ChecklistItem" },
+      "description": "Admin website launch and maintenance checklist."
+    }
+  }
+}

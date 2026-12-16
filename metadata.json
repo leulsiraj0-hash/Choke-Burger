@@ -1,0 +1,6 @@
+{
+  "name": "CHOKE BURGER",
+  "description": "Premium smash burgers, specialty Ethiopian coffee, milkshakes, and mojitos across four branches in Addis Ababa: Lebu, Kazanchis, Tulu Dimtu, and Ayat.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

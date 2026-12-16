@@ -1,0 +1,277 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerified() && request.auth.token.email == 'leulsiraj0@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isVerified() && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidMenuCategory(cat) {
+      return cat in ['beef', 'chicken', 'sides', 'kids', 'addons', 'hot_drinks', 'cold_drinks', 'mojitos', 'juices', 'milkshakes'];
+    }
+
+    function isValidMenuItem(data) {
+      return data.keys().hasAll([
+        'id', 'name', 'category', 'priceEtb', 'description', 'imageUrl',
+        'isBestseller', 'isAvailable', 'isSpicy', 'isVegetarian', 'status',
+        'sortOrder', 'needsReview', 'reviewNote', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'id', 'name', 'category', 'priceEtb', 'description', 'imageUrl',
+        'isBestseller', 'isAvailable', 'isSpicy', 'isVegetarian', 'status',
+        'sortOrder', 'needsReview', 'reviewNote', 'updatedAt'
+      ])
+      && isValidId(data.id)
+      && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+      && data.category is string && isValidMenuCategory(data.category)
+      && (data.priceEtb is int || data.priceEtb is float) && data.priceEtb >= 0 && data.priceEtb <= 100000
+      && data.description is string && data.description.size() <= 500
+      && data.imageUrl is string && data.imageUrl.size() <= 500
+      && data.isBestseller is bool
+      && data.isAvailable is bool
+      && data.isSpicy is bool
+      && data.isVegetarian is bool
+      && data.status in ['published', 'draft']
+      && (data.sortOrder is int || data.sortOrder is float) && data.sortOrder >= 0 && data.sortOrder <= 10000
+      && data.needsReview is bool
+      && data.reviewNote is string && data.reviewNote.size() <= 300
+      && data.updatedAt == request.time;
+    }
+
+    function isValidBranch(data) {
+      return data.keys().hasAll([
+        'id', 'slug', 'name', 'phone', 'address', 'hours',
+        'mapDirectionsUrl', 'latitude', 'longitude', 'imageUrl',
+        'announcement', 'deliveryNote', 'seoTitle', 'seoDescription', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'id', 'slug', 'name', 'phone', 'address', 'hours',
+        'mapDirectionsUrl', 'latitude', 'longitude', 'imageUrl',
+        'announcement', 'deliveryNote', 'seoTitle', 'seoDescription', 'updatedAt'
+      ])
+      && isValidId(data.id)
+      && data.slug is string && data.slug.size() >= 2 && data.slug.size() <= 64 && data.slug.matches('^[a-z0-9\\-]+$')
+      && data.name is string && data.name.size() >= 2 && data.name.size() <= 80
+      && data.phone is string && data.phone.size() >= 7 && data.phone.size() <= 24
+      && data.address is string && data.address.size() >= 4 && data.address.size() <= 200
+      && data.hours is string && data.hours.size() >= 4 && data.hours.size() <= 120
+      && data.mapDirectionsUrl is string && data.mapDirectionsUrl.size() <= 400
+      && (data.latitude is int || data.latitude is float)
+      && (data.longitude is int || data.longitude is float)
+      && data.imageUrl is string && data.imageUrl.size() <= 500
+      && data.announcement is string && data.announcement.size() <= 300
+      && data.deliveryNote is string && data.deliveryNote.size() <= 300
+      && data.seoTitle is string && data.seoTitle.size() <= 120
+      && data.seoDescription is string && data.seoDescription.size() <= 220
+      && data.updatedAt == request.time;
+    }
+
+    function isValidGalleryItem(data) {
+      return data.keys().hasAll(['id', 'title', 'category', 'imageUrl', 'altText', 'status', 'sortOrder', 'updatedAt'])
+      && data.keys().hasOnly(['id', 'title', 'category', 'imageUrl', 'altText', 'status', 'sortOrder', 'updatedAt'])
+      && isValidId(data.id)
+      && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+      && data.category in ['burgers', 'cheese_pulls', 'drinks', 'interiors', 'behind_the_scenes']
+      && data.imageUrl is string && data.imageUrl.size() <= 500
+      && data.altText is string && data.altText.size() <= 200
+      && data.status in ['published', 'draft']
+      && (data.sortOrder is int || data.sortOrder is float) && data.sortOrder >= 0 && data.sortOrder <= 10000
+      && data.updatedAt == request.time;
+    }
+
+    function isValidSiteConfig(data) {
+      return data.keys().hasAll([
+        'heroHeadline', 'heroSubheadline', 'primaryCtaLabel', 'secondaryCtaLabel',
+        'promoBannerText', 'promoBannerEnabled', 'instagramUrl', 'tiktokUrl',
+        'whatsappNumber', 'ga4MeasurementId', 'gtmContainerId', 'gscVerificationCode',
+        'featuredItemIds', 'sectionOrder', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'heroHeadline', 'heroSubheadline', 'primaryCtaLabel', 'secondaryCtaLabel',
+        'promoBannerText', 'promoBannerEnabled', 'instagramUrl', 'tiktokUrl',
+        'whatsappNumber', 'ga4MeasurementId', 'gtmContainerId', 'gscVerificationCode',
+        'featuredItemIds', 'sectionOrder', 'updatedAt'
+      ])
+      && data.heroHeadline is string && data.heroHeadline.size() >= 3 && data.heroHeadline.size() <= 140
+      && data.heroSubheadline is string && data.heroSubheadline.size() >= 3 && data.heroSubheadline.size() <= 240
+      && data.primaryCtaLabel is string && data.primaryCtaLabel.size() >= 2 && data.primaryCtaLabel.size() <= 48
+      && data.secondaryCtaLabel is string && data.secondaryCtaLabel.size() >= 2 && data.secondaryCtaLabel.size() <= 48
+      && data.promoBannerText is string && data.promoBannerText.size() <= 180
+      && data.promoBannerEnabled is bool
+      && data.instagramUrl is string && data.instagramUrl.size() <= 240
+      && data.tiktokUrl is string && data.tiktokUrl.size() <= 240
+      && data.whatsappNumber is string && data.whatsappNumber.size() <= 32
+      && data.ga4MeasurementId is string && data.ga4MeasurementId.size() <= 40
+      && data.gtmContainerId is string && data.gtmContainerId.size() <= 40
+      && data.gscVerificationCode is string && data.gscVerificationCode.size() <= 120
+      && data.featuredItemIds is list && data.featuredItemIds.size() <= 12
+      && (data.featuredItemIds.size() == 0 || data.featuredItemIds[0] is string)
+      && data.sectionOrder is list && data.sectionOrder.size() <= 15
+      && (data.sectionOrder.size() == 0 || data.sectionOrder[0] is string)
+      && data.updatedAt == request.time;
+    }
+
+    function isValidSeoPage(data) {
+      return data.keys().hasAll(['pageKey', 'title', 'metaDescription', 'focusKeyword', 'ogImage', 'canonicalUrl', 'updatedAt'])
+      && data.keys().hasOnly(['pageKey', 'title', 'metaDescription', 'focusKeyword', 'ogImage', 'canonicalUrl', 'updatedAt'])
+      && data.pageKey is string && data.pageKey.size() >= 1 && data.pageKey.size() <= 64 && data.pageKey.matches('^[a-z0-9\\-]+$')
+      && data.title is string && data.title.size() >= 3 && data.title.size() <= 120
+      && data.metaDescription is string && data.metaDescription.size() >= 10 && data.metaDescription.size() <= 220
+      && data.focusKeyword is string && data.focusKeyword.size() <= 100
+      && data.ogImage is string && data.ogImage.size() <= 500
+      && data.canonicalUrl is string && data.canonicalUrl.size() <= 300
+      && data.updatedAt == request.time;
+    }
+
+    function isValidInquiry(data) {
+      return data.keys().hasAll(['type', 'customerName', 'phone', 'email', 'branchId', 'guestCount', 'message', 'status', 'createdAt'])
+      && data.keys().hasOnly(['type', 'customerName', 'phone', 'email', 'branchId', 'guestCount', 'message', 'status', 'createdAt'])
+      && data.type in ['delivery', 'catering', 'general']
+      && data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 100
+      && data.phone is string && data.phone.size() >= 7 && data.phone.size() <= 32
+      && data.email is string && data.email.size() <= 120
+      && data.branchId is string && data.branchId.size() <= 64
+      && (data.guestCount is int || data.guestCount is float) && data.guestCount >= 0 && data.guestCount <= 10000
+      && data.message is string && data.message.size() >= 3 && data.message.size() <= 1200
+      && data.status in ['new', 'reviewed', 'completed']
+      && data.createdAt == request.time;
+    }
+
+    function isValidAnalyticsEvent(data) {
+      return data.keys().hasAll(['eventType', 'pagePath', 'targetId', 'branchId', 'deviceType', 'createdAt'])
+      && data.keys().hasOnly(['eventType', 'pagePath', 'targetId', 'branchId', 'deviceType', 'createdAt'])
+      && data.eventType in [
+        'page_view', 'menu_view', 'product_view', 'branch_view',
+        'phone_click', 'directions_click', 'order_click', 'whatsapp_click',
+        'inquiry_submit', 'social_click'
+      ]
+      && data.pagePath is string && data.pagePath.size() >= 1 && data.pagePath.size() <= 120
+      && data.targetId is string && data.targetId.size() <= 120
+      && data.branchId is string && data.branchId.size() <= 64
+      && data.deviceType in ['desktop', 'tablet', 'mobile']
+      && data.createdAt == request.time;
+    }
+
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'role', 'createdAt'])
+      && data.keys().hasOnly(['uid', 'email', 'role', 'createdAt'])
+      && isValidId(data.uid)
+      && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+      && data.role in ['admin', 'editor']
+      && data.createdAt == request.time;
+    }
+
+    function isValidChecklistItem(data) {
+      return data.keys().hasAll(['id', 'label', 'completed', 'category', 'updatedAt'])
+      && data.keys().hasOnly(['id', 'label', 'completed', 'category', 'updatedAt'])
+      && isValidId(data.id)
+      && data.label is string && data.label.size() >= 2 && data.label.size() <= 200
+      && data.completed is bool
+      && data.category in ['launch', 'seo', 'maintenance']
+      && data.updatedAt == request.time;
+    }
+
+    match /test/{docId} {
+      allow get: if isValidId(docId);
+    }
+
+    match /menuItems/{itemId} {
+      allow get: if isValidId(itemId) && (existing().status == 'published' || isAdmin());
+      allow list: if existing().status == 'published' || isAdmin();
+      allow create: if isValidId(itemId) && isAdmin() && isValidMenuItem(incoming()) && incoming().id == itemId;
+      allow update: if isValidId(itemId) && isAdmin() && isValidMenuItem(incoming()) && incoming().id == existing().id;
+      allow delete: if isValidId(itemId) && isAdmin();
+    }
+
+    match /branches/{branchId} {
+      allow get: if isValidId(branchId);
+      allow list: if true;
+      allow create: if isValidId(branchId) && isAdmin() && isValidBranch(incoming()) && incoming().id == branchId;
+      allow update: if isValidId(branchId) && isAdmin() && isValidBranch(incoming()) && incoming().id == existing().id;
+      allow delete: if isValidId(branchId) && isAdmin();
+    }
+
+    match /galleryItems/{galleryId} {
+      allow get: if isValidId(galleryId) && (existing().status == 'published' || isAdmin());
+      allow list: if existing().status == 'published' || isAdmin();
+      allow create: if isValidId(galleryId) && isAdmin() && isValidGalleryItem(incoming()) && incoming().id == galleryId;
+      allow update: if isValidId(galleryId) && isAdmin() && isValidGalleryItem(incoming()) && incoming().id == existing().id;
+      allow delete: if isValidId(galleryId) && isAdmin();
+    }
+
+    match /siteConfig/{configId} {
+      allow get: if isValidId(configId);
+      allow list: if true;
+      allow create: if isValidId(configId) && isAdmin() && isValidSiteConfig(incoming());
+      allow update: if isValidId(configId) && isAdmin() && isValidSiteConfig(incoming());
+      allow delete: if isValidId(configId) && isAdmin();
+    }
+
+    match /seoPages/{pageKey} {
+      allow get: if isValidId(pageKey);
+      allow list: if true;
+      allow create: if isValidId(pageKey) && isAdmin() && isValidSeoPage(incoming()) && incoming().pageKey == pageKey;
+      allow update: if isValidId(pageKey) && isAdmin() && isValidSeoPage(incoming()) && incoming().pageKey == existing().pageKey;
+      allow delete: if isValidId(pageKey) && isAdmin();
+    }
+
+    match /inquiries/{inquiryId} {
+      allow get: if isValidId(inquiryId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(inquiryId) && isValidInquiry(incoming()) && incoming().status == 'new';
+      allow update: if isValidId(inquiryId) && isAdmin() && isValidInquiry(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+      allow delete: if isValidId(inquiryId) && isAdmin();
+    }
+
+    match /analyticsEvents/{eventId} {
+      allow get: if isValidId(eventId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(eventId) && isValidAnalyticsEvent(incoming());
+      allow delete: if isValidId(eventId) && isAdmin();
+    }
+
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && isSignedIn() && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(uid) && isAdmin() && isValidAdminUser(incoming()) && incoming().uid == uid;
+      allow update: if isValidId(uid) && isAdmin() && isValidAdminUser(incoming()) && incoming().uid == existing().uid;
+      allow delete: if isValidId(uid) && isAdmin();
+    }
+
+    match /checklistItems/{itemId} {
+      allow get: if isValidId(itemId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(itemId) && isAdmin() && isValidChecklistItem(incoming()) && incoming().id == itemId;
+      allow update: if isValidId(itemId) && isAdmin() && isValidChecklistItem(incoming()) && incoming().id == existing().id;
+      allow delete: if isValidId(itemId) && isAdmin();
+    }
+  }
+}
